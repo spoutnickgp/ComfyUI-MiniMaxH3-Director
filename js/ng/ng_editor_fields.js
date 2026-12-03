@@ -61,12 +61,27 @@ export function control(node, name, labelText, options = {}) {
     field.disabled = !widget || node.inputs?.some((entry) => entry.widget?.name === name && entry.link != null);
   };
   sync();
+  const store = (value) => {
+    widget.value = value;
+    widget.callback?.(widget.value);
+    node.graph?.change(); node.setDirtyCanvas?.(true, true);
+  };
   field.oninput = () => {
     if (!widget || field.disabled) return;
     if (options.number && (field.value === "" || !field.checkValidity())) return;
-    widget.value = options.boolean ? field.checked : options.number ? Number(field.value) : field.value;
-    widget.callback?.(widget.value);
-    node.graph?.change(); node.setDirtyCanvas?.(true, true);
+    store(options.boolean ? field.checked : options.number ? Number(field.value) : field.value);
+  };
+  // While typing, an out-of-range number is skipped, so the widget keeps the last valid prefix: 16384 in a tile with
+  // max 8192 stored 1638 while the tile still showed 16384. Committing (blur or Enter) stores the nearest value the
+  // widget accepts and shows it, so the tile never shows a number the request does not send.
+  if (options.number) field.onchange = () => {
+    if (!widget || field.disabled) return;
+    const typed = Number(field.value);
+    if (field.value !== "" && Number.isFinite(typed)) {
+      const kept = Math.min(widget.options?.max ?? typed, Math.max(widget.options?.min ?? typed, typed));
+      if (kept !== widget.value) store(kept);
+    }
+    field.value = widget.value ?? "";
   };
   const original = widget?.callback;
   if (widget) widget.callback = function (...args) { const result = original?.apply(this, args); sync(); return result; };

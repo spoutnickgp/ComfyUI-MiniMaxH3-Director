@@ -47,6 +47,12 @@ class FakeElement extends FakeNode {
   getBoundingClientRect() { return { left: 0, x: 0, width: 1000, top: 0, y: 0, height: 40 }; }
   setPointerCapture() {}
   closest() { return null; }
+  // Constraint validation as a browser does it for <input type="number">: min and max only, an empty field is valid.
+  checkValidity() {
+    if (this.type !== "number" || this.value === "") return true;
+    const value = Number(this.value);
+    return !(this.min !== undefined && value < Number(this.min)) && !(this.max !== undefined && value > Number(this.max));
+  }
   addEventListener(type, listener) { ((this.listeners ||= {})[type] ||= []).push(listener); }
   removeEventListener(type, listener) { this.listeners?.[type] && (this.listeners[type] = this.listeners[type].filter((entry) => entry !== listener)); }
   // Calls this element's listeners for one event (no bubbling in this fake).
