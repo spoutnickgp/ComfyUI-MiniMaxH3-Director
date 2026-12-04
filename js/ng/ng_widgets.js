@@ -86,8 +86,12 @@ export function element(tag, className = "", text) {
   return node;
 }
 
-export async function request(api, path, payload, signal) {
+// ComfyUI frontend 1.58 aborts every fetchApi() call after 60 s ("Fetch timeout") unless it passes `timeoutMs`; null
+// switches that off. Only calls that can rightly run longer pass it (an AI answer, Whisper on the CPU); everything else
+// keeps the frontend's default. An older frontend hands the unknown option to fetch(), which ignores it.
+export async function request(api, path, payload, signal, timeoutMs) {
   const options = payload ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal } : {signal};
+  if (timeoutMs !== undefined) options.timeoutMs = timeoutMs;
   const response = await api.fetchApi(path, options);
   const data = await response.json();
   if (!data.ok) throw new Error(data.error || data.reason || "The request failed.");
