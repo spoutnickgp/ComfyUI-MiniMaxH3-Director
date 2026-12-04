@@ -278,8 +278,9 @@ function attach(node, media) {
       if (S.busy) return;
       S.busy = "lyrics"; say("");
       try {
+        // No page-side time limit (see request()): Whisper on the CPU during a render takes minutes for one song.
         const data = await request(api, "/ng/lyrics", { source: values(node).audio, lyrics: S.els.lyrics?.value ?? contextOptions(node).lyrics ?? "",
-          model: node.properties.ng_models?.whisper || "" });
+          model: node.properties.ng_models?.whisper || "" }, undefined, null);
         setOptions(node, { lyrics: data.lrc });
         say(`Timed ${data.lines} line(s) (${data.language}, ${data.device.startsWith("cpu") ? "CPU while a render runs" : "GPU"}). Check them while the song plays.`);
       } catch (error) { say(`Lyrics: ${error.message}`, true); }

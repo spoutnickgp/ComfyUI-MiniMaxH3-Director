@@ -81,5 +81,7 @@ export async function aiAction(app,api,action,payload,signal) {
     }
     return result;
   }
-  return request(api,ENDPOINTS[action]||"/ng/analyze",payload,signal);
+  // No page-side limit: the server stops each provider call after the AI Loader's Timeout, and one request may hold several
+  // (Analyze all reads every card), so a limit here could only cut an answer the user chose to wait for. Cancel uses `signal`.
+  return request(api,ENDPOINTS[action]||"/ng/analyze",payload,signal,null);
 }
